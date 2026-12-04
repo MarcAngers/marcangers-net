@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card editor &mdash; marcangers.net</title>
+
+<link href="../css/bootstrap/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css?family=Saira+Extra+Condensed:100,200,300,400,500,600,700,800,900" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i,800,800i" rel="stylesheet">
+<link href="../css/style.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  /* The site stylesheet assumes the real page layout; undo what it does to <body>. */
+  body { padding: 0 !important; background: #f0f2f5; }
+  @media (min-width: 992px) { body { padding-left: 0 !important; } }
+
+  .ed-bar { position: sticky; top: 0; z-index: 100; background: #0d1c61; color: #fff;
+            padding: 12px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ed-bar h1 { color: #fff; font-size: 1.6rem; margin: 0 16px 0 0; }
+  .ed-bar .status { margin-left: auto; font-size: .85rem; opacity: .85; }
+  .ed-wrap { max-width: 1250px; margin: 0 auto; padding: 20px; }
+
+  .ed-row { display: grid; grid-template-columns: minmax(0,1fr) 400px; gap: 24px;
+            background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+            padding: 18px; margin-bottom: 18px; }
+  @media (max-width: 991px) { .ed-row { grid-template-columns: minmax(0,1fr); } }
+  .ed-row.is-new { border-color: #2196f3; border-width: 2px; }
+
+  .ed-row label { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em;
+                  font-weight: 600; color: #6c757d; margin: 10px 0 3px; display: block; }
+  .ed-row input[type=text], .ed-row textarea {
+      width: 100%; border: 1px solid #ced4da; border-radius: 4px; padding: 7px 9px;
+      font-size: .88rem; font-family: inherit; }
+  .ed-row textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .ed-row input:focus, .ed-row textarea:focus { outline: 2px solid #2196f3; border-color: #2196f3; }
+
+  .ed-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .ed-head .id { font-family: monospace; font-size: .78rem; color: #6c757d;
+                 background: #f1f3f5; padding: 2px 7px; border-radius: 3px; }
+  .ed-head .spacer { flex: 1; }
+  .ed-head button { border: 1px solid #ced4da; background: #fff; border-radius: 4px;
+                    width: 30px; height: 28px; cursor: pointer; font-size: .85rem; }
+  .ed-head button:hover { background: #e9ecef; }
+  .ed-head button.del:hover { background: #f8d7da; border-color: #dc3545; color: #dc3545; }
+  .ed-head .badge-new { background: #2196f3; color: #fff; font-size: .68rem;
+                        padding: 2px 8px; border-radius: 10px; text-transform: uppercase; }
+
+  .ed-sections { font-size: .78rem; color: #495057; margin-top: 10px;
+                 padding: 8px 10px; background: #f8f9fa; border-radius: 4px; }
+  .ed-sections .on  { color: #198754; font-weight: 600; }
+  .ed-sections .off { color: #adb5bd; }
+
+  /* Preview column: #portfolio scopes the site's real card styling. */
+  .ed-prev { min-width: 0; }
+  .ed-prev .label { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em;
+                    color: #6c757d; font-weight: 600; margin-bottom: 8px; }
+  .ed-prev .portfolio-item { margin: 0; }
+  .ed-prev .portfolio-link { max-width: 100% !important; }
+  .ed-prev p { font-size: .82rem; }
+  .ed-prev .missing { aspect-ratio: 4/3; background: #f1f3f5; border: 2px dashed #ced4da;
+                      display: flex; align-items: center; justify-content: center;
+                      color: #adb5bd; font-size: .8rem; text-align: center; padding: 10px; }
+
+  .btn-ed { border: 0; border-radius: 4px; padding: 7px 15px; font-size: .85rem;
+            font-weight: 600; cursor: pointer; }
+  .btn-save { background: #2196f3; color: #fff; }
+  .btn-save:disabled { background: #6c757d; cursor: not-allowed; }
+  .btn-ghost { background: rgba(255,255,255,.15); color: #fff; }
+  .btn-ghost:hover { background: rgba(255,255,255,.28); }
+
+  .ed-help { background: #fff; border-left: 4px solid #2196f3; border-radius: 0;
+             padding: 14px 18px; margin-bottom: 20px; font-size: .86rem; }
+  .ed-help code { background: #f1f3f5; padding: 1px 5px; border-radius: 3px; color: #b20034; }
+  .ed-footer-links { background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+                     padding: 18px; margin-bottom: 18px; }
+  .ed-dirty { color: #ffc107; font-weight: 600; }
+</style>
+</head>
+
+<body>
+
+<div class="ed-bar">
+  <h1>Card editor</h1>
+  <button class="btn-ed btn-ghost" id="open">Open projects.json</button>
+  <button class="btn-ed btn-save" id="save" disabled>Save</button>
+  <button class="btn-ed btn-ghost" id="add">+ Add project</button>
+  <button class="btn-ed btn-ghost" id="download" hidden>Download JSON</button>
+  <span class="status" id="status">No file loaded</span>
+</div>
+
+<div class="ed-wrap">
+
+  <div class="ed-help">
+    Edit the title, description, thumbnail or links below and watch the card redraw on the
+    right exactly as it renders on the site. Save writes straight back to
+    <code>data/projects.json</code>, then run <code>python build/generate.py</code> to
+    rebuild <code>index.html</code>.
+    A card shows in <strong>Quick Links</strong> when it has a live URL, and in
+    <strong>Projects</strong> when it has a repo URL.
+  </div>
+
+  <div id="list"></div>
+
+  <div class="ed-footer-links">
+    <strong style="font-size:.95rem">Footer links</strong>
+    <div style="font-size:.8rem;color:#6c757d;margin-bottom:6px">
+      Small unlabelled icons beside the social icons, for things that belong on the site
+      without drawing attention.
+    </div>
+    <div id="footer-list"></div>
+    <button class="btn-ed" style="background:#e9ecef;margin-top:10px" id="add-footer">+ Add footer link</button>
+  </div>
+
+</div>
+
+<script>
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let data = null;
+let handle = null;
+let dirty = false;
+
+const slug = (s) => String(s).toLowerCase().trim()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'new-project';
+
+function setStatus(text, isDirty = dirty) {
+  $('#status').innerHTML = isDirty ? `<span class="ed-dirty">● unsaved</span> &nbsp; ${esc(text)}`
+                                   : esc(text);
+}
+function markDirty() {
+  dirty = true;
+  $('#save').disabled = false;
+  setStatus(handle ? handle.name : 'loaded from file');
+}
+
+/* ---------- loading & saving ---------- */
+
+async function openFile() {
+  if (window.showOpenFilePicker) {
+    try {
+      [handle] = await window.showOpenFilePicker({
+        startIn: 'documents',
+        types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+      });
+      const file = await handle.getFile();
+      loadJSON(await file.text(), handle.name);
+    } catch (err) {
+      if (err.name !== 'AbortError') setStatus('Could not open: ' + err.message);
+    }
+  } else {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      handle = null;
+      $('#download').hidden = false;
+      $('#save').textContent = 'Download';
+      loadJSON(await file.text(), file.name);
+    };
+    input.click();
+  }
+}
+
+function loadJSON(text, name) {
+  try {
+    data = JSON.parse(text);
+  } catch (err) {
+    setStatus('Not valid JSON: ' + err.message, false);
+    return;
+  }
+  if (!Array.isArray(data.projects)) {
+    setStatus('That file has no "projects" array', false);
+    data = null;
+    return;
+  }
+  data.footerLinks = data.footerLinks || [];
+  dirty = false;
+  $('#save').disabled = true;
+  setStatus(name, false);
+  render();
+}
+
+async function save() {
+  if (!data) return;
+  const text = JSON.stringify(data, null, 2) + '\n';
+  if (handle) {
+    const writable = await handle.createWritable();
+    await writable.write(text);
+    await writable.close();
+    dirty = false;
+    $('#save').disabled = true;
+    setStatus('Saved to ' + handle.name + ' — now run: python build/generate.py', false);
+  } else {
+    download(text);
+  }
+}
+
+function serialize() {
+  const clean = JSON.parse(JSON.stringify(data));
+  clean.projects.forEach(p => { delete p._new; });
+  return JSON.stringify(clean, null, 2) + '
+';
+}
+
+function download(text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'projects.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus('Downloaded — replace data/projects.json with it', false);
+}
+
+/* ---------- rendering ---------- */
+
+function cardPreview(p) {
+  const wrap = document.createElement('div');
+  wrap.id = 'portfolio';
+  wrap.innerHTML = `
+      <div class="portfolio-item">
+        <a class="portfolio-link" href="#" onclick="return false">
+          <div class="caption-port"><div class="caption-port-content">
+            <h2 class="m-5">${esc(p.title)}</h2>
+          </div></div>
+        </a>
+        <p class="mt-2 text-center">${esc(p.description)}</p>
+      </div>`;
+
+  const anchor = wrap.querySelector('.portfolio-link');
+  if (p.thumbnail) {
+    const img = document.createElement('img');
+    img.className = 'img-fluid';
+    img.alt = p.title;
+    img.src = '../' + p.thumbnail;
+    img.addEventListener('error', () => {
+      const miss = document.createElement('div');
+      miss.className = 'missing';
+      miss.textContent = 'thumbnail not found: ' + p.thumbnail;
+      img.replaceWith(miss);
+    });
+    anchor.appendChild(img);
+  } else {
+    const miss = document.createElement('div');
+    miss.className = 'missing';
+    miss.textContent = 'no thumbnail set';
+    anchor.appendChild(miss);
+  }
+  return wrap;
+}
+
+function render() {
+  if (!data) return;
+  const list = $('#list');
+  list.innerHTML = '';
+
+  data.projects.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'ed-row' + (p._new ? ' is-new' : '');
+    row.innerHTML = `
+      <div>
+        <div class="ed-head">
+          <span class="id">${esc(p.id)}</span>
+          ${p._new ? '<span class="badge-new">new</span>' : ''}
+          <span class="spacer"></span>
+          <button data-act="up"   title="Move up"   ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button data-act="down" title="Move down" ${i === data.projects.length - 1 ? 'disabled' : ''}>↓</button>
+          <button data-act="del" class="del" title="Delete">✕</button>
+        </div>
+
+        <label>Title</label>
+        <input type="text" data-field="title" value="${esc(p.title)}">
+
+        <label>Description</label>
+        <textarea data-field="description">${esc(p.description)}</textarea>
+
+        <label>Thumbnail <span style="text-transform:none;font-weight:400">(path from repo root)</span></label>
+        <input type="text" data-field="thumbnail" value="${esc(p.thumbnail)}" placeholder="img/portfolio/name.png">
+
+        <label>Live URL <span style="text-transform:none;font-weight:400">(blank = not in Quick Links)</span></label>
+        <input type="text" data-field="liveUrl" value="${esc(p.liveUrl || '')}" placeholder="https://...">
+
+        <label>Repo URL <span style="text-transform:none;font-weight:400">(blank = not in Projects)</span></label>
+        <input type="text" data-field="repoUrl" value="${esc(p.repoUrl || '')}" placeholder="https://github.com/...">
+
+        <div class="ed-sections" data-sections></div>
+      </div>
+      <div class="ed-prev">
+        <div class="label">Preview</div>
+        <div data-preview></div>
+      </div>`;
+
+    const refresh = () => {
+      const slot = $('[data-preview]', row);
+      slot.replaceChildren(cardPreview(p));
+      const quick = p.liveUrl && p.quickLink !== false;
+      $('[data-sections]', row).innerHTML =
+        `Appears in: <span class="${quick ? 'on' : 'off'}">Quick Links</span>
+         &nbsp;·&nbsp; <span class="${p.repoUrl ? 'on' : 'off'}">Projects</span>`;
+    };
+
+    row.querySelectorAll('[data-field]').forEach(input => {
+      input.addEventListener('input', () => {
+        const field = input.dataset.field;
+        const value = input.value;
+        p[field] = (field === 'liveUrl' || field === 'repoUrl') ? (value.trim() || null) : value;
+        refresh();
+        markDirty();
+      });
+    });
+
+    row.querySelectorAll('[data-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.act;
+        if (act === 'del') {
+          if (!confirm(`Delete "${p.title}"?`)) return;
+          data.projects.splice(i, 1);
+        } else if (act === 'up') {
+          [data.projects[i - 1], data.projects[i]] = [data.projects[i], data.projects[i - 1]];
+        } else {
+          [data.projects[i + 1], data.projects[i]] = [data.projects[i], data.projects[i + 1]];
+        }
+        markDirty();
+        render();
+      });
+    });
+
+    refresh();
+    list.appendChild(row);
+  });
+
+  renderFooterLinks();
+}
+
+function renderFooterLinks() {
+  const list = $('#footer-list');
+  list.innerHTML = '';
+  data.footerLinks.forEach((link, i) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:grid;grid-template-columns:1fr 1.6fr 1fr auto auto;gap:8px;align-items:center;margin-top:8px';
+    row.innerHTML = `
+      <input type="text" data-f="title" value="${esc(link.title)}" placeholder="Title"
+             style="border:1px solid #ced4da;border-radius:4px;padding:6px 8px;font-size:.85rem">
+      <input type="text" data-f="url" value="${esc(link.url)}" placeholder="URL or local path"
+             style="border:1px solid #ced4da;border-radius:4px;padding:6px 8px;font-size:.85rem">
+      <input type="text" data-f="icon" value="${esc(link.icon)}" placeholder="fas fa-gem"
+             style="border:1px solid #ced4da;border-radius:4px;padding:6px 8px;font-size:.85rem">
+      <span class="fa-stack fa-lg" style="color:#495057">
+        <i class="fas fa-circle fa-stack-2x"></i>
+        <i class="${esc(link.icon)} fa-stack-1x fa-inverse" data-icon></i>
+      </span>
+      <button data-del style="border:1px solid #ced4da;background:#fff;border-radius:4px;width:30px;height:28px;cursor:pointer">✕</button>`;
+
+    row.querySelectorAll('[data-f]').forEach(input => {
+      input.addEventListener('input', () => {
+        link[input.dataset.f] = input.value;
+        if (input.dataset.f === 'icon') {
+          $('[data-icon]', row).className = input.value + ' fa-stack-1x fa-inverse';
+        }
+        markDirty();
+      });
+    });
+    $('[data-del]', row).addEventListener('click', () => {
+      data.footerLinks.splice(i, 1);
+      markDirty();
+      render();
+    });
+    list.appendChild(row);
+  });
+}
+
+/* ---------- actions ---------- */
+
+$('#open').addEventListener('click', openFile);
+$('#save').addEventListener('click', save);
+$('#download').addEventListener('click', () => download(JSON.stringify(data, null, 2) + '\n'));
+
+$('#add').addEventListener('click', () => {
+  if (!data) { setStatus('Open data/projects.json first', false); return; }
+  const title = prompt('Project title?');
+  if (!title) return;
+  let id = slug(title);
+  const taken = new Set(data.projects.map(p => p.id));
+  let n = 2;
+  while (taken.has(id)) id = slug(title) + '-' + n++;
+  data.projects.push({
+    id, title, _new: true,
+    description: '',
+    thumbnail: `img/portfolio/${id}.png`,
+    liveUrl: null,
+    repoUrl: `https://github.com/MarcAngers/`
+  });
+  markDirty();
+  render();
+  window.scrollTo(0, document.body.scrollHeight);
+});
+
+$('#add-footer').addEventListener('click', () => {
+  if (!data) { setStatus('Open data/projects.json first', false); return; }
+  data.footerLinks.push({ id: 'link-' + (data.footerLinks.length + 1), title: '', url: '', icon: 'fas fa-star' });
+  markDirty();
+  render();
+});
+
+window.addEventListener('beforeunload', (e) => {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+
+if (!window.showOpenFilePicker) {
+  setStatus('This browser cannot write files directly — saving will download instead', false);
+}
+</script>
+
+</body>
+</html>

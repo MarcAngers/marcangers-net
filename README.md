@@ -22,3 +22,33 @@ The site is built with a responsive HTML/CSS framework and is currently hosted v
 * **Interactive UI:** Custom CSS hover effects for (Zoom & Fade).
 * **Embedded Media:** Integrated responsive YouTube player for piano recordings using the Embed API.
 * **And So Much More!**
+
+## 🔄 Updating the site
+
+Card content lives in [`data/projects.json`](data/projects.json) — **not** in `index.html`.
+`index.html` is generated and should never be edited by hand.
+
+```
+data/projects.json  ──┐
+                      ├──> python build/generate.py ──> index.html
+build/template.html ──┘
+```
+
+**To add or change a card:**
+
+1. Open `tools/editor.html` in a browser and click **Open projects.json**.
+   Edit the title, description, thumbnail or links and watch the card redraw
+   exactly as it renders on the site. **Save** writes straight back to the file.
+   (Editing `data/projects.json` in a text editor works just as well.)
+2. Run `python build/generate.py` to rebuild `index.html`.
+3. Commit both the data file and the regenerated `index.html`.
+
+A card appears in **Quick Links** if it has a `liveUrl`, and in **Projects** if it
+has a `repoUrl`. Set `"quickLink": false` to keep a live project out of Quick Links.
+The order in the file is the order on the page.
+
+`python build/generate.py --check` exits non-zero if `index.html` is out of date —
+useful as a pre-commit or CI check.
+
+Everything else on the page (About, Work Experience, Piano) lives in
+[`build/template.html`](build/template.html); edit it there and re-run the build.
