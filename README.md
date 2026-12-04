@@ -75,8 +75,13 @@ Reporting and recording are deliberately separate: a run that reports a change
 does not mark it as handled. Record the baseline once the change is actually
 live, so an unmerged change gets reported again rather than silently dropped.
 
-Repos that should never get a card go in the `IGNORED` set at the top of the
-script, rather than being dismissed every week.
+Two sets at the top of the script control what it reports:
+
+* `IGNORED` - repos that will never get a card. Silent.
+* `DEFERRED` - repos that should get a card eventually, but not yet. Listed as
+  a one-line reminder, never drafted into a PR, and they do not make the script
+  exit non-zero. Delete the line when the project is ready and the next run
+  picks it up as `NEW`.
 
 A scheduled task named **Weekly site project check** runs this every Monday
 morning, drafts a card for anything it finds, and opens a PR with the

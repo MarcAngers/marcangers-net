@@ -35,13 +35,22 @@ STATE = ROOT / "data" / "repo-state.json"
 
 ACCOUNT = "MarcAngers"
 
-# Repos that are deliberately not on the site. Add to this rather than
-# re-dismissing the same repo every week.
+# Repos that will never get a card. Add to this rather than re-dismissing the
+# same repo every week.
 IGNORED = {
     "marcangers-net",      # the site itself
     "hello-world",
     "Shopify-Internship-Challenge",
     "PepperDeckPlanning",
+}
+
+# Repos that should get a card eventually, but not yet. These are reported as a
+# quiet one-line reminder and never drafted into a PR, so an unfinished project
+# does not get nagged about every week. Delete the line when it is ready and the
+# next run will pick it up as NEW.
+DEFERRED = {
+    "Castle-Defense-Game-2":
+        "Marc's next big project; he'll do the site changes when it's finished.",
 }
 
 
@@ -85,6 +94,7 @@ def load_state() -> dict:
 
 def classify(repos: list[dict], on_site: dict[str, str], state: dict) -> dict:
     seen = state.get("repos", {})
+    deferred = []
     # With no baseline yet, every repo would look "updated". That is noise, not
     # news: on a first run only genuinely missing cards are worth reporting.
     first_run = state.get("lastChecked") is None
@@ -102,7 +112,10 @@ def classify(repos: list[dict], on_site: dict[str, str], state: dict) -> dict:
             "homepageUrl": repo.get("homepageUrl") or "",
             "pushedAt": repo["pushedAt"],
         }
-        if key not in on_site:
+        if name in DEFERRED:
+            entry["why"] = DEFERRED[name]
+            deferred.append(entry)
+        elif key not in on_site:
             new.append(entry)
         elif not first_run and repo["pushedAt"] > seen.get(name, ""):
             entry["projectId"] = on_site[key]
@@ -122,6 +135,7 @@ def classify(repos: list[dict], on_site: dict[str, str], state: dict) -> dict:
         "new": new,
         "updated": updated,
         "retired": retired,
+        "deferred": deferred,
     }
 
 
@@ -133,6 +147,7 @@ def report(found: dict) -> None:
     if not total:
         print("Nothing to do: every public repo has a card, and none have "
               "been pushed to since the last check.")
+        deferred_note(found)
         return
 
     if found["new"]:
@@ -167,6 +182,17 @@ def report(found: dict) -> None:
     print("To act on these: edit data/projects.json (tools/editor.html gives a")
     print("live preview), run python build/generate.py, and commit both.")
     print("Then run this with --record to update the baseline.")
+    deferred_note(found)
+
+
+def deferred_note(found: dict) -> None:
+    if not found.get("deferred"):
+        return
+    print("\nDeferred - not reported as work, listed so they are not "
+          "forgotten:")
+    for repo in found["deferred"]:
+        print(f"  - {repo['name']}: {repo['why']}")
+    print("  (remove it from DEFERRED in build/check_repos.py when it is ready)")
 
 
 def main() -> None:
