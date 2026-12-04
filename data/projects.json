@@ -2,6 +2,14 @@
   "_comment": "Single source of truth for the Quick Links and Projects cards on index.html. Edit this file (or use tools/editor.html), then run `python build/generate.py`. A card appears in Quick Links if it has a liveUrl, and in Projects if it has a repoUrl. Set quickLink to false to keep a live project out of Quick Links. Order here is the order on the page.",
   "projects": [
     {
+      "id": "pepper-online",
+      "title": "Pepper Online",
+      "description": "A real-time multiplayer web port of my family card game, Pepper. A pure C# rules engine on .NET sits behind an ASP.NET Core and SignalR server, with an animated HTML canvas card table. Create or join game rooms easily, no online account needed. Finished games upload to the same Google Sheet as the Pepper Scoresheet.",
+      "thumbnail": "img/portfolio/pepper-online.png",
+      "liveUrl": "https://pepper.marcangers.net",
+      "repoUrl": "https://github.com/MarcAngers/Pepper-Online"
+    },
+    {
       "id": "pepper-scoresheet",
       "title": "Pepper Scoresheet",
       "description": "A mobile-first web application designed to track scores and generate advanced statistics for the Pepper card game. Built on a serverless architecture using Google Apps Script, the app functions as a digital scorepad that automatically syncs game data to a Google Sheet database.",
@@ -12,19 +20,11 @@
     {
       "id": "pepper-stats-dashboard",
       "title": "Pepper Stat Dashboard",
-      "description": "A companion stats dashboard for the Pepper Scoresheet. It reads the same Google Sheet to surface win rates, bid risk tolerance, perfect hands and pepper bids, plus the partner you win most with and the opponent you lose most to.",
+      "description": "A companion stats dashboard for the Pepper Scoresheet. Reads all the existing game data from the Google Sheet to show data trends. Personal stat breakdowns for win rate, bid risk tolerance, perfect hands and pepper bids for each player. Intersectional data with information on performance with and against other players, as well as overall data trends, records, and highlights.",
       "thumbnail": "img/portfolio/pepper-stats-dashboard.png",
       "liveUrl": "https://script.google.com/macros/s/AKfycbzOHvxq7Ayd3w8HuZiXgFeUNCOu6EpM5RINx0dNM_bt5GmN6siDl5dW8PWA0Z7prCsu/exec?page=stats",
       "repoUrl": null,
       "_note": "Lives in the pepper-scoresheet repo, so it has no Projects card of its own; the Pepper Scoresheet card covers the code."
-    },
-    {
-      "id": "pepper-online",
-      "title": "Pepper Online",
-      "description": "A real-time multiplayer web port of the Angers family house variant of Pepper. A pure C# rules engine on .NET sits behind an ASP.NET Core and SignalR server, with an animated HTML canvas card table and four-character room codes so nobody needs an account. Finished games upload to the same Google Sheet the in-person scoresheet writes to.",
-      "thumbnail": "img/portfolio/pepper-online.png",
-      "liveUrl": "https://pepper.marcangers.net",
-      "repoUrl": "https://github.com/MarcAngers/Pepper-Online"
     },
     {
       "id": "gage-cage-receipts",
