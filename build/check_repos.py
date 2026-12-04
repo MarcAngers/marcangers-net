@@ -114,7 +114,18 @@ def classify(repos: list[dict], on_site: dict[str, str], state: dict) -> dict:
         }
         if name in DEFERRED:
             entry["why"] = DEFERRED[name]
-            deferred.append(entry)
+            # Deferred means "not yet", not "never": once the repo is pushed to
+            # again it wakes up and is reported like any other card-less repo.
+            # Waking needs a recorded push time to compare against, so a repo
+            # deferred before it was ever recorded stays quiet until the next
+            # --record gives it a baseline.
+            previously = seen.get(name)
+            if not first_run and previously and repo["pushedAt"] > previously:
+                entry["wasDeferred"] = True
+                entry["previousPush"] = previously
+                new.append(entry)
+            else:
+                deferred.append(entry)
         elif key not in on_site:
             new.append(entry)
         elif not first_run and repo["pushedAt"] > seen.get(name, ""):
@@ -159,6 +170,12 @@ def report(found: dict) -> None:
                 print(f"      {repo['description']}")
             if repo["homepageUrl"]:
                 print(f"      live: {repo['homepageUrl']}")
+            if repo.get("wasDeferred"):
+                print(f"      WOKEN: was deferred, pushed to since "
+                      f"{repo['previousPush'][:10]}")
+                print(f"      deferred because: {repo['why']}")
+                print(f"      if it is still not ready, run --record to defer "
+                      f"it again until the next push")
         print()
 
     if found["updated"]:

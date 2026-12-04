@@ -78,10 +78,16 @@ live, so an unmerged change gets reported again rather than silently dropped.
 Two sets at the top of the script control what it reports:
 
 * `IGNORED` - repos that will never get a card. Silent.
-* `DEFERRED` - repos that should get a card eventually, but not yet. Listed as
-  a one-line reminder, never drafted into a PR, and they do not make the script
-  exit non-zero. Delete the line when the project is ready and the next run
-  picks it up as `NEW`.
+* `DEFERRED` - repos that should get a card eventually, but not yet. Quiet
+  while the repo sits still: listed as a one-line reminder, never drafted into
+  a PR, and they do not make the script exit non-zero.
+
+  **A deferred repo wakes up the next time it is pushed to.** It is then
+  reported under `NEW` with a `WOKEN:` line and the reason it was deferred, and
+  the weekly task opens a *draft* PR rather than a normal one, since a commit is
+  not the same as a project being finished. If it still is not ready, run
+  `--record` and it goes quiet again until the next push. Delete the line from
+  `DEFERRED` when the project is genuinely done.
 
 A scheduled task named **Weekly site project check** runs this every Monday
 morning, drafts a card for anything it finds, and opens a PR with the
