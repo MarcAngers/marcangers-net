@@ -52,3 +52,32 @@ useful as a pre-commit or CI check.
 
 Everything else on the page (About, Work Experience, Piano) lives in
 [`build/template.html`](build/template.html); edit it there and re-run the build.
+
+## 🔔 Weekly project check
+
+`build/check_repos.py` compares every public repo on the GitHub account against
+the cards in `data/projects.json` and a recorded snapshot in
+`data/repo-state.json`, and reports three things:
+
+| | |
+|---|---|
+| `NEW` | a public repo with no card on the site |
+| `UPDATED` | a repo with a card, pushed to since the last recorded check |
+| `RETIRED` | a card whose repo is gone or has gone private |
+
+```
+python build/check_repos.py            # report; exits 1 if anything is found
+python build/check_repos.py --json     # same, as JSON
+python build/check_repos.py --record   # report, then save the new baseline
+```
+
+Reporting and recording are deliberately separate: a run that reports a change
+does not mark it as handled. Record the baseline once the change is actually
+live, so an unmerged change gets reported again rather than silently dropped.
+
+Repos that should never get a card go in the `IGNORED` set at the top of the
+script, rather than being dismissed every week.
+
+A scheduled task named **Weekly site project check** runs this every Monday
+morning, drafts a card for anything it finds, and opens a PR with the
+Cloudflare preview link at the top. It never pushes to `main` and never merges.
