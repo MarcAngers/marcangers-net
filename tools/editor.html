@@ -187,7 +187,7 @@ function loadJSON(text, name) {
 
 async function save() {
   if (!data) return;
-  const text = JSON.stringify(data, null, 2) + '\n';
+  const text = serialize();
   if (handle) {
     const writable = await handle.createWritable();
     await writable.write(text);
@@ -203,8 +203,7 @@ async function save() {
 function serialize() {
   const clean = JSON.parse(JSON.stringify(data));
   clean.projects.forEach(p => { delete p._new; });
-  return JSON.stringify(clean, null, 2) + '
-';
+  return JSON.stringify(clean, null, 2) + '\n';
 }
 
 function download(text) {
@@ -378,7 +377,7 @@ function renderFooterLinks() {
 
 $('#open').addEventListener('click', openFile);
 $('#save').addEventListener('click', save);
-$('#download').addEventListener('click', () => download(JSON.stringify(data, null, 2) + '\n'));
+$('#download').addEventListener('click', () => download(serialize()));
 
 $('#add').addEventListener('click', () => {
   if (!data) { setStatus('Open data/projects.json first', false); return; }
